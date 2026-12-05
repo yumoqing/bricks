@@ -75,15 +75,21 @@ bricks.VideoPlayer = class extends bricks.VBox {
 			this.dashPlayer.reset();
 			this.dashPlayer = null;
 		}
-		this.video.src = ''; // 清空
+		if (this.video) {
+			// 先暂停再断源：否则未完成的 play() 会被后续 load() 打断，
+			// 浏览器抛 AbortError: The play() request was interrupted by a new load request
+			try { this.video.pause(); } catch (e) {}
+			this.video.removeAttribute('src');
+			try { this.video.load(); } catch (e) {}
+		}
 	}
 	init() {
 		this.loadVideo(this.opts.url); // 可替换为 mp4 / m3u8 / mpd
 		this.bindEvents();
 		this.updateUI();
-		if (this.opts.autoplay && this.video.paused){
-			this.playPauseBtn.click();
-		}
+		// 注意：autoplay 不能在这里直接 play()。此刻 HLS 清单尚未解析，紧随其后的
+		// attachMedia/load 会让这次 play() 变成 "interrupted by a new load request"，
+		// 前端表现为黑屏。真正的起播放到 onLoaded()（MANIFEST_PARSED 之后）。
 	}
 
 	loadVideo(src) {
@@ -118,6 +124,25 @@ bricks.VideoPlayer = class extends bricks.VBox {
 	onLoaded() {
 		this.updateAudioTracks();
 		this.updateUI();
+		if (this.opts.autoplay && this.video.paused) {
+			this.safePlay();
+		}
+	}
+
+	safePlay() {
+		try {
+			const p = this.video.play();
+			if (p && p.catch) {
+				p.catch((e) => {
+					if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) {
+						return; // 快速换源 / 浏览器自动播放策略，静默处理，不冒泡成 Uncaught
+					}
+					console.warn('video.play() failed:', e);
+				});
+			}
+		} catch (e) {
+			console.warn('video.play() failed:', e);
+		}
 	}
 
 	bindEvents() {
@@ -126,7 +151,7 @@ bricks.VideoPlayer = class extends bricks.VBox {
 			e.stopPropagation();
 			e.preventDefault();
 			if (this.video.paused) {
-				this.video.play();
+				this.safePlay();
 			} else {
 				this.video.pause();
 			}
