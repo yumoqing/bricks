@@ -101,12 +101,22 @@ bricks.VideoPlayer = class extends bricks.VBox {
 				this.hls = new Hls({
 					enableWebVTT: false,   // 不加载 WebVTT
 					enableIMSC1: false,    // 不加载 IMSC1/TTML
-					renderTextTracksNatively: false // 不用浏览器原生 track
+					renderTextTracksNatively: false, // 不用浏览器原生 track
+					// 低延迟直播：默认 liveSyncDurationCount=3、maxBufferLength=30，
+					// 2s 分片下会比实时落后 6~30s。压到 2 片并允许略快播放追平。
+					liveSyncDurationCount: 2,       // 目标：落后直播边缘 ~2 个分片
+					liveMaxLatencyDurationCount: 6, // 超过 6 片（~12s）就跳回边缘
+					maxBufferLength: 10,
+					maxMaxBufferLength: 20,
+					backBufferLength: 5,
+					lowLatencyMode: true,
+					maxLiveSyncPlaybackRate: 1.5    // 落后时最多 1.5 倍速追
 				});
 				this.hls.subtitleTrack = -1; // 关闭字幕轨道
 				this.hls.loadSource(src);
 				this.hls.attachMedia(this.video);
 				this.hls.on(Hls.Events.MANIFEST_PARSED, () => this.onLoaded());
+				this.video.hls = this.hls; // 便于排查实时延迟（video.hls.latency）
 			} else {
 				console.error('HLS not supported');
 			}
