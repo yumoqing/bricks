@@ -104,11 +104,13 @@ bricks.VideoPlayer = class extends bricks.VBox {
 					renderTextTracksNatively: false, // 不用浏览器原生 track
 					// 低延迟直播：默认 liveSyncDurationCount=3、maxBufferLength=30，
 					// 2s 分片下会比实时落后 6~30s。压到 2 片并允许略快播放追平。
+					// 实测：1 片缓冲太薄，客户端贴着边缘要分片时会撞上已删除/半写的分片(404→卡住)，
+					// 2 片稳定：落后边缘 4~5s，且不 404、不掉帧。
 					liveSyncDurationCount: 2,       // 目标：落后直播边缘 ~2 个分片
-					liveMaxLatencyDurationCount: 6, // 超过 6 片（~12s）就跳回边缘
-					maxBufferLength: 10,
-					maxMaxBufferLength: 20,
-					backBufferLength: 5,
+					liveMaxLatencyDurationCount: 5, // 落后超过 5 片就跳回边缘
+					maxBufferLength: 8,
+					maxMaxBufferLength: 16,
+					backBufferLength: 3,
 					lowLatencyMode: true,
 					maxLiveSyncPlaybackRate: 1.5    // 落后时最多 1.5 倍速追
 				});
