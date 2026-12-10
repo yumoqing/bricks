@@ -445,6 +445,9 @@ bricks.FormBase = class extends bricks.Layout {
 			}
 		} catch (e){
 			console.log('form submit error', e);
+			// 提交失败必须可见：不允许静默吞掉（无提示用户会以为没点）。
+			new bricks.Error({auto_open:true, title:bricks.app.i18n._('Error'),
+				message:bricks.app.i18n._('submit failed')+': '+e.message});
 		}
 		running.dismiss();
 	}

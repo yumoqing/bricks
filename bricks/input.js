@@ -1225,10 +1225,17 @@ bricks.UiCode =class extends bricks.UiType {
 				method:this.opts.method || 'GET',
 				params : params
 			});
+		if (!Array.isArray(d)){
+			console.warn('[bricks] UiCode data source invalid for', this.opts.name, 'url=', this.opts.dataurl);
+			d = [];
+		}
 		this.data = d;
 		this.build_options(d);
 	}
 	build_options(data){
+		// 数据源异常（403/非2xx 时 HttpJson 返回 null）不得把异常抛到渲染链：
+		// null/undefined/对象一律当空列表，且必须在 this.option_widgets 初始化之前完成归一。
+		if (!Array.isArray(data)) data = [];
 		var e = this.dom_element;
 		while(e.firstChild){
 			e.removeChild(e.firstChild);
