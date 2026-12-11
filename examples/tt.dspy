@@ -1,4 +1,4 @@
-info(params_kw)
+info(sorted(params_kw.keys()))
 return {
 	"widgettype":"Message",
 	"options":{

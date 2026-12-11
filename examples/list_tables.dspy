@@ -1,6 +1,6 @@
 db = DBPools();
 if params_kw.get('page', '1') != '1':
-	print(params_kw)
+	print('params_keys=', sorted(params_kw.keys()))
 	return {
 		"total":"0",
 		"rows":[]
