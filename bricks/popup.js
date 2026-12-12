@@ -471,6 +471,15 @@ bricks.Popup = class extends bricks.VBox {
 			setTimeout(this.auto_task);
 			this.auto_task = null;
 		}
+		// 全屏下关闭弹窗：当前全屏元素若在本弹窗内部，先退出全屏（BUG-FH-007）
+		var fe = document.fullscreenElement || document.webkitFullscreenElement;
+		if (fe && this.dom_element && this.dom_element.contains(fe)){
+			var _exitfs = document.exitFullscreen || document.webkitExitFullscreen;
+			if (_exitfs){
+				var _p = _exitfs.call(document);
+				if (_p && _p.catch) _p.catch(function(){});
+			}
+		}
 		this.set_style('display','none');
 		this.dispatch('dismissed');
 		if (this.auto_destroy){
